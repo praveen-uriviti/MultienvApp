@@ -1,0 +1,48 @@
+
+services:
+  mongodb:
+    image: mongo:latest
+    container_name: multienv-mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  dev-backend:
+    image: multienv-dev:v1
+    container_name: multienv-dev
+    ports:
+      - "3001:3001"
+    environment:
+      MONGO_URI: mongodb://mongodb:27017/dev_db
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+  prod-backend:
+    image: multienv-prod:v1
+    container_name: multienv-prod
+    ports:
+      - "3002:3002"
+    environment:
+      MONGO_URI: mongodb://mongodb:27017/prod_db
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+  frontend:
+    image: multienv-frontend:v1
+    container_name: multienv-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - dev-backend
+      - prod-backend
+
+volumes:
+  mongodb_data:
